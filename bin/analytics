@@ -1,0 +1,35 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+
+require __DIR__ . '/../src/autoload.php';
+
+use BlackCat\Analytics\AnalyticsManager;
+use BlackCat\Analytics\Config\AnalyticsConfig;
+
+$configPath = $argv[1] ?? getenv('BLACKCAT_ANALYTICS_CONFIG') ?? __DIR__ . '/../config/example.analytics.php';
+$command = $argv[2] ?? 'help';
+$args = array_slice($argv, 3);
+
+$config = AnalyticsConfig::fromFile($configPath);
+$manager = AnalyticsManager::boot($config);
+
+switch ($command) {
+    case 'ingest':
+        $json = $args[0] ?? '{}';
+        $data = json_decode($json, true);
+        if (!is_array($data)) {
+            fwrite(STDERR, "Payload must be JSON\n");
+            exit(1);
+        }
+        $manager->record($data);
+        echo "Recorded event." . PHP_EOL;
+        break;
+    case 'events:list':
+        echo json_encode($manager->events(), JSON_PRETTY_PRINT) . PHP_EOL;
+        break;
+    case 'help':
+    default:
+        echo "Usage: analytics <config> ingest '{\\"key\\":\\"value\\"}' | analytics <config> events:list" . PHP_EOL;
+        exit($command === 'help' ? 0 : 1);
+}
